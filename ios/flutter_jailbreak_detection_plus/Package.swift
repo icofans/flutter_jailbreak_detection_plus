@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
   name: "flutter_jailbreak_detection_plus",
   platforms: [
-    .iOS("11.0")
+    .iOS("12.0")
   ],
   products: [
     .library(name: "flutter-jailbreak-detection-plus", targets: ["flutter_jailbreak_detection_plus"])

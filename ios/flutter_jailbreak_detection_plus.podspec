@@ -15,9 +15,9 @@ Flutter jailbreak and root detection plugin
   s.source_files = 'Classes/**/*'
   s.public_header_files = 'Classes/**/*.h'
   s.dependency 'Flutter'
-  s.dependency 'IOSSecuritySuite'
+  s.dependency 'IOSSecuritySuite', '~> 2.2'
   
 
-  s.ios.deployment_target = '10.0'
+  s.ios.deployment_target = '12.0'
 end
 

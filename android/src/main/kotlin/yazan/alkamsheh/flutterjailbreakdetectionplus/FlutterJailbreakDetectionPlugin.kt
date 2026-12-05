@@ -22,6 +22,25 @@ class FlutterJailbreakDetectionPlugin : FlutterPlugin, MethodCallHandler {
     private lateinit var channel: MethodChannel
     private var executor: ExecutorService? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val iosOnlyMethods = setOf(
+        "amIJailbrokenWithFailMessage",
+        "amIJailbrokenWithFailedChecks",
+        "amIRunInEmulator",
+        "detectDYLDInsertLibraries",
+        "amIDebugged",
+        "denyDebugger",
+        "isParentPidUnexpected",
+        "amITampered",
+        "amIReverseEngineered",
+        "amIReverseEngineeredWithFailedChecks",
+        "amIRuntimeHooked",
+        "amIProxied",
+        "amIInLockdownMode",
+        "denySymbolHook",
+        "getMachOFileHashValue",
+        "findLoadedDylibs",
+        "hasWatchpoint"
+    )
 
 
     override fun onAttachedToEngine(binding: FlutterPluginBinding) {
@@ -49,8 +68,14 @@ class FlutterJailbreakDetectionPlugin : FlutterPlugin, MethodCallHandler {
 
     override fun onMethodCall(call: MethodCall, result: Result): Unit {
         when (call.method) {
-            "jailbroken" -> runInBackground(result) { RootBeer(context).isRooted }
+            "jailbroken", "amIJailbroken" ->
+                runInBackground(result) { RootBeer(context).isRooted }
             "developerMode" -> result.success(isDevMode())
+            in iosOnlyMethods -> result.error(
+                "unsupported",
+                "${call.method} is provided by IOSSecuritySuite and is available only on iOS.",
+                null
+            )
             else -> result.notImplemented()
         }
     }

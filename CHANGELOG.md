@@ -1,3 +1,16 @@
+## Unreleased
+
+- Add `detectDYLDInsertLibraries` to inspect `DYLD_INSERT_LIBRARIES`, match
+  loaded images, and report unexpected dynamic libraries.
+- Expand the Dart API to cover IOSSecuritySuite jailbreak diagnostics,
+  debugger/emulator checks, tamper detection, reverse-engineering checks,
+  runtime-hook checks, proxy/VPN detection, Lockdown Mode, Mach-O integrity,
+  loaded dylib inspection, symbol-hook denial, and watchpoint detection.
+- Add typed result models, method documentation with usage examples, native
+  method-channel handlers for CocoaPods and Swift Package Manager, and unit
+  tests.
+- Return explicit `unsupported` errors for iOS-only capabilities on Android.
+
 ## [1.10.8] - 2026-10-27
 ### Added
 - Swift Package Manager support for iOS. Thanks to @TeddyYeung for the PR.

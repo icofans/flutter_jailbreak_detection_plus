@@ -356,6 +356,76 @@ class FlutterJailbreakDetectionPlus {
     });
   }
 
+  /// 检测指定原生符号对应的函数是否被 MSHook。
+  ///
+  /// [symbol] 是可在当前进程解析的 C 符号名或 Swift mangled name，例如
+  /// `dlsym` 或 `$s10Foundation5NSLogyySS_s7CVarArg_pdtF`。函数地址由 iOS
+  /// 原生端通过 `dlsym` 解析，Dart 不接触原生地址。
+  ///
+  /// ```dart
+  /// final hooked =
+  ///     await FlutterJailbreakDetectionPlus.amIMSHookedBySymbol('dlsym');
+  /// ```
+  ///
+  /// 仅 iOS arm64；无法解析的符号会抛出 `PlatformException`。
+  static Future<bool> amIMSHookedBySymbol(String symbol) async {
+    return _invokeRequiredBool(
+      'amIMSHookedBySymbol',
+      _symbolArguments(symbol),
+    );
+  }
+
+  /// 恢复指定符号被 MSHook 前的函数绑定。
+  ///
+  /// [symbol] 必须是可通过 `dlsym` 解析的原生符号名。返回 `true` 表示
+  /// IOSSecuritySuite 找到并恢复了原函数绑定；返回 `false` 表示没有发现可
+  /// 恢复的 MSHook。
+  ///
+  /// ```dart
+  /// final restored =
+  ///     await FlutterJailbreakDetectionPlus.denyMSHookBySymbol('dlsym');
+  /// ```
+  ///
+  /// 仅 iOS arm64。
+  static Future<bool> denyMSHookBySymbol(String symbol) async {
+    return _invokeRequiredBool(
+      'denyMSHookBySymbol',
+      _symbolArguments(symbol),
+    );
+  }
+
+  /// 检测指定符号对应函数是否存在断点。
+  ///
+  /// [functionSize] 可指定扫描的函数字节数；不传时由 IOSSecuritySuite 按
+  /// 当前内存区域扫描。[symbol] 必须是可由 `dlsym` 解析的原生符号名。
+  ///
+  /// ```dart
+  /// final breakpoint =
+  ///     await FlutterJailbreakDetectionPlus.hasBreakpointAtSymbol(
+  ///   'dlsym',
+  ///   functionSize: 64,
+  /// );
+  /// ```
+  ///
+  /// 仅 iOS arm64。
+  static Future<bool> hasBreakpointAtSymbol(
+    String symbol, {
+    int? functionSize,
+  }) async {
+    if (functionSize != null && functionSize < 0) {
+      throw ArgumentError.value(
+        functionSize,
+        'functionSize',
+        'must be greater than or equal to 0',
+      );
+    }
+    final arguments = <String, Object?>{
+      ..._symbolArguments(symbol),
+      if (functionSize != null) 'functionSize': functionSize,
+    };
+    return _invokeRequiredBool('hasBreakpointAtSymbol', arguments);
+  }
+
   /// 获取指定镜像 Mach-O `__TEXT.__text` 的 SHA-256。
   ///
   /// [imageName] 为空时检查当前默认镜像；否则传已加载动态库的名称。该能力
@@ -412,6 +482,14 @@ class FlutterJailbreakDetectionPlus {
   /// 仅 iOS arm64。
   static Future<bool> hasWatchpoint() {
     return _invokeRequiredBool('hasWatchpoint');
+  }
+
+  static Map<String, Object?> _symbolArguments(String symbol) {
+    final normalizedSymbol = symbol.trim();
+    if (normalizedSymbol.isEmpty) {
+      throw ArgumentError.value(symbol, 'symbol', 'must not be empty');
+    }
+    return <String, Object?>{'symbol': normalizedSymbol};
   }
 
   static Future<bool> _invokeRequiredBool(

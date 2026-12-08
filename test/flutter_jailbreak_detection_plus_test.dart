@@ -277,6 +277,58 @@ void main() {
     );
   });
 
+  test('MSHook symbol APIs forward native symbol names', () async {
+    handler = (call) {
+      return switch (call.method) {
+        'amIMSHookedBySymbol' => true,
+        'denyMSHookBySymbol' => true,
+        'hasBreakpointAtSymbol' => false,
+        _ => throw StateError('Unexpected method ${call.method}'),
+      };
+    };
+
+    expect(
+      await FlutterJailbreakDetectionPlus.amIMSHookedBySymbol(' dlsym '),
+      isTrue,
+    );
+    expect(
+      await FlutterJailbreakDetectionPlus.denyMSHookBySymbol('read'),
+      isTrue,
+    );
+    expect(
+      await FlutterJailbreakDetectionPlus.hasBreakpointAtSymbol(
+        'write',
+        functionSize: 64,
+      ),
+      isFalse,
+    );
+
+    expect(calls.map((call) => call.arguments), <Object?>[
+      <String, Object?>{'symbol': 'dlsym'},
+      <String, Object?>{'symbol': 'read'},
+      <String, Object?>{'symbol': 'write', 'functionSize': 64},
+    ]);
+  });
+
+  test('MSHook symbol APIs reject empty symbols and invalid sizes', () async {
+    await expectLater(
+      FlutterJailbreakDetectionPlus.amIMSHookedBySymbol('  '),
+      throwsArgumentError,
+    );
+    await expectLater(
+      FlutterJailbreakDetectionPlus.denyMSHookBySymbol(''),
+      throwsArgumentError,
+    );
+    expect(
+      () => FlutterJailbreakDetectionPlus.hasBreakpointAtSymbol(
+        'dlsym',
+        functionSize: -1,
+      ),
+      throwsArgumentError,
+    );
+    expect(calls, isEmpty);
+  });
+
   test('denySymbolHook rejects empty symbols before platform calls', () async {
     await expectLater(
       FlutterJailbreakDetectionPlus.denySymbolHook(''),

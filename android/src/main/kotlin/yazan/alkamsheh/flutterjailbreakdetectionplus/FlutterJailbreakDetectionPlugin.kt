@@ -37,6 +37,9 @@ class FlutterJailbreakDetectionPlugin : FlutterPlugin, MethodCallHandler {
         "amIProxied",
         "amIInLockdownMode",
         "denySymbolHook",
+        "amIMSHookedBySymbol",
+        "denyMSHookBySymbol",
+        "hasBreakpointAtSymbol",
         "getMachOFileHashValue",
         "findLoadedDylibs",
         "hasWatchpoint"

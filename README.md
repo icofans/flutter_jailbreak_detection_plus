@@ -157,6 +157,16 @@ final dylibs =
 final watched = await FlutterJailbreakDetectionPlus.hasWatchpoint();
 
 await FlutterJailbreakDetectionPlus.denySymbolHook('abort');
+
+final msHooked =
+    await FlutterJailbreakDetectionPlus.amIMSHookedBySymbol('dlsym');
+final restored =
+    await FlutterJailbreakDetectionPlus.denyMSHookBySymbol('dlsym');
+final breakpoint =
+    await FlutterJailbreakDetectionPlus.hasBreakpointAtSymbol(
+  'dlsym',
+  functionSize: 64,
+);
 ```
 
 `detectDYLDInsertLibraries` reads the process environment and scans loaded
@@ -181,9 +191,11 @@ Modern methods fail fast and throw [PlatformException] where applicable:
 | `invalid_arguments` | Native validation failed |
 | `invalid_response` | The platform returned no required boolean value |
 
-IOSSecuritySuite pointer-based APIs such as `amIMSHooked`, `denyMSHook`,
-`hasBreakpointAt`, and per-image `denySymbolHook` require native function or
-image addresses and are intentionally not exposed through Dart.
+Pointer-based APIs that require an arbitrary native address or Mach-O image
+header are not exposed directly. The symbol-based MSHook and breakpoint APIs
+resolve the function address in native code using `dlsym`, so Dart only passes
+the symbol name. Per-image `denySymbolHook` still requires native image
+addresses and is not exposed.
 
 ## iOS setup
 

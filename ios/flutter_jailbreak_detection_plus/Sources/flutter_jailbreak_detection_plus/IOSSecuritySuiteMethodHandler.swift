@@ -61,6 +61,12 @@ final class IOSSecuritySuiteMethodHandler {
       }
     case "denySymbolHook":
       handleDenySymbolHook(call, result: result)
+    case "amIMSHookedBySymbol":
+      handleMSHookedBySymbol(call, result: result)
+    case "denyMSHookBySymbol":
+      handleDenyMSHookBySymbol(call, result: result)
+    case "hasBreakpointAtSymbol":
+      handleBreakpointAtSymbol(call, result: result)
     case "getMachOFileHashValue":
       handleMachOHash(call, result: result)
     case "findLoadedDylibs":
@@ -151,6 +157,95 @@ final class IOSSecuritySuiteMethodHandler {
         isClassMethod: isClassMethod
       )
     )
+  }
+
+  private static func handleMSHookedBySymbol(
+    _ call: FlutterMethodCall,
+    result: @escaping FlutterResult
+  ) {
+    guard let functionAddress = resolvedFunctionAddress(call, result: result) else {
+      return
+    }
+
+    #if arch(arm64)
+    result(IOSSecuritySuite.amIMSHooked(functionAddress))
+    #else
+    unsupported("amIMSHookedBySymbol is available only on iOS arm64.", result)
+    #endif
+  }
+
+  private static func handleDenyMSHookBySymbol(
+    _ call: FlutterMethodCall,
+    result: @escaping FlutterResult
+  ) {
+    guard let functionAddress = resolvedFunctionAddress(call, result: result) else {
+      return
+    }
+
+    #if arch(arm64)
+    result(IOSSecuritySuite.denyMSHook(functionAddress) != nil)
+    #else
+    unsupported("denyMSHookBySymbol is available only on iOS arm64.", result)
+    #endif
+  }
+
+  private static func handleBreakpointAtSymbol(
+    _ call: FlutterMethodCall,
+    result: @escaping FlutterResult
+  ) {
+    guard let functionAddress = resolvedFunctionAddress(call, result: result) else {
+      return
+    }
+    guard let arguments = call.arguments as? [String: Any] else {
+      invalidArguments("hasBreakpointAtSymbol expects a map argument.", result)
+      return
+    }
+
+    var functionSize: vm_size_t?
+    if let rawFunctionSize = arguments["functionSize"] as? Int {
+      guard rawFunctionSize >= 0 else {
+        invalidArguments("functionSize must be greater than or equal to 0.", result)
+        return
+      }
+      functionSize = vm_size_t(rawFunctionSize)
+    } else if let rawFunctionSize = arguments["functionSize"],
+      !(rawFunctionSize is NSNull) {
+      invalidArguments("functionSize must be an integer or null.", result)
+      return
+    }
+
+    #if arch(arm64)
+    result(
+      IOSSecuritySuite.hasBreakpointAt(
+        functionAddress,
+        functionSize: functionSize
+      )
+    )
+    #else
+    unsupported("hasBreakpointAtSymbol is available only on iOS arm64.", result)
+    #endif
+  }
+
+  private static func resolvedFunctionAddress(
+    _ call: FlutterMethodCall,
+    result: @escaping FlutterResult
+  ) -> UnsafeMutableRawPointer? {
+    guard
+      let arguments = call.arguments as? [String: Any],
+      let symbol = arguments["symbol"] as? String,
+      !symbol.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else {
+      invalidArguments("A non-empty symbol is required.", result)
+      return nil
+    }
+
+    let normalizedSymbol = symbol.trimmingCharacters(in: .whitespacesAndNewlines)
+    let defaultHandle = UnsafeMutableRawPointer(bitPattern: -2)
+    guard let functionAddress = dlsym(defaultHandle, normalizedSymbol) else {
+      symbolNotFound(normalizedSymbol, result)
+      return nil
+    }
+    return functionAddress
   }
 
   private static func handleDenySymbolHook(
@@ -379,6 +474,19 @@ final class IOSSecuritySuiteMethodHandler {
         "expectedSha256": expectedSha256,
       ]
     }
+  }
+
+  private static func symbolNotFound(
+    _ symbol: String,
+    _ result: @escaping FlutterResult
+  ) {
+    result(
+      FlutterError(
+        code: "symbol_not_found",
+        message: "Unable to resolve symbol: \(symbol)",
+        details: nil
+      )
+    )
   }
 
   private static func invalidArguments(

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add symbol-based MSHook APIs: `amIMSHookedBySymbol`,
+  `denyMSHookBySymbol`, and `hasBreakpointAtSymbol`.
 - Add `detectDYLDInsertLibraries` to inspect `DYLD_INSERT_LIBRARIES`, match
   loaded images, and report unexpected dynamic libraries.
 - Expand the Dart API to cover IOSSecuritySuite jailbreak diagnostics,

@@ -1,5 +1,10 @@
 ## Unreleased
 
+- Replace `IOSSecuritySuite.denySymbolHook` with an in-plugin safe fishhook
+  repair (`FishHookRepair`) that bounds-checks load commands, symbol-pointer
+  sections, indirect symbol indexes, and string-table offsets. The upstream
+  2.2.0 implementation used the `__DATA` section-table base while iterating
+  `__DATA_CONST`, producing out-of-bounds section headers and EXC_BAD_ACCESS.
 - Add symbol-based MSHook APIs: `amIMSHookedBySymbol`,
   `denyMSHookBySymbol`, and `hasBreakpointAtSymbol`.
 - Add `detectDYLDInsertLibraries` to inspect `DYLD_INSERT_LIBRARIES`, match

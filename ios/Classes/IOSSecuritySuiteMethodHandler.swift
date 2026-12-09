@@ -262,7 +262,7 @@ final class IOSSecuritySuiteMethodHandler {
     }
 
     #if arch(arm64)
-    IOSSecuritySuite.denySymbolHook(symbol)
+    FishHookRepair.denySymbolHook(symbol)
     result(nil)
     #else
     unsupported("denySymbolHook is available only on iOS arm64.", result)
